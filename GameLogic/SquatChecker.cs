@@ -64,7 +64,8 @@ namespace SquatToBegin.GameLogic {
 		}
 
 		public void Dispose() {
-			pauseMenuManager.didPressRestartButtonEvent -= PauseMenuManager_didPressRestartButtonEvent;
+			if(pauseMenuManager != null)
+				pauseMenuManager.didPressRestartButtonEvent -= PauseMenuManager_didPressRestartButtonEvent;
 		}
 
 		private void PauseMenuManager_didPressRestartButtonEvent() {
