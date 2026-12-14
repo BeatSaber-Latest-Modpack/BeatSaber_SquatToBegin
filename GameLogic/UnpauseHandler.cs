@@ -11,10 +11,12 @@ namespace SquatToBegin.GameLogic {
 		[Inject] readonly Instructor instructor = null;
 		[Inject] readonly SquatChecker squatChecker = null;
 
-		[AffinityPatch(typeof(PauseController), nameof(PauseController.HandlePauseMenuManagerDidPressContinueButton))]
+		bool resuming;
+
+		[AffinityPatch(typeof(PauseController), nameof(PauseController.Resume))]
 		[AffinityPrefix]
 		bool Prefix(PauseController __instance, PauseMenuManager ____pauseMenuManager) {
-			if(!squatChecker.allowPlay)
+			if(resuming || !squatChecker.allowPlay)
 				return true;
 
 			instructor.SetActionText("continue");
@@ -23,7 +25,8 @@ namespace SquatToBegin.GameLogic {
 
 				squatChecker.SetFinishCallback(() => {
 					____pauseMenuManager.gameObject.SetActive(true);
-					__instance.HandlePauseMenuManagerDidPressContinueButton();
+					resuming = true;
+					try { __instance.Resume(); } finally { resuming = false; }
 				});
 
 				return false;
