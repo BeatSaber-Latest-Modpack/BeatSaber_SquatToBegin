@@ -1,13 +1,11 @@
 ﻿using System;
-using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using SiraUtil.Tools.FPFC;
 using UnityEngine;
 using Zenject;
 
 namespace SquatToBegin.GameLogic {
-	class SquatChecker : ILateTickable, IDisposable, IInitializable {
+	class SquatChecker : ILateTickable, IDisposable {
 		public static bool enableOnNextSong = false;
 		static int forcedSquatsOnNextStart = 0;
 
@@ -15,11 +13,11 @@ namespace SquatToBegin.GameLogic {
 		readonly PauseMenuManager pauseMenuManager;
 
 		public bool allowPlay { get; private set; } = false;
-		public bool isActive { get; private set; } = false;
 
 		readonly Instructor instructor;
 
-		Camera headCamera;
+		// Not looked up by Camera.stereoEnabled, desktop cameras (e.g. those of Camera2) can have that set too
+		readonly Transform headTransform;
 
 		public SquatChecker(
 			AudioTimeSyncController atsc,
@@ -37,6 +35,7 @@ namespace SquatToBegin.GameLogic {
 
 			this.pauseMenuManager = pauseMenuManager;
 			this.atsc = atsc;
+			headTransform = playerTransforms._headTransform;
 
 			this.instructor = instructor;
 
@@ -88,29 +87,13 @@ namespace SquatToBegin.GameLogic {
 			finishCallback = callback;
 		}
 
-		public void Initialize() => FindTheCamera();
-
-		bool FindTheCamera() {
-			headCamera = UnityEngine.Object.FindObjectsOfType<Camera>().FirstOrDefault(x => x.stereoEnabled && x.isActiveAndEnabled);
-
-			return isActive = headCamera != null;
-		}
-
 		public void LateTick() {
 			if(atsc == null)
 				return;
 
 #if !DEBUG
-			if(headCamera == null) {
-				isActive = false;
+			if(headTransform == null)
 				return;
-			}
-
-			if(!headCamera.stereoEnabled || !headCamera.isActiveAndEnabled) {
-				targetHeight = 0;
-				if(!FindTheCamera())
-					return;
-			}
 #endif
 
 			if(!allowPlay) {
@@ -134,7 +117,7 @@ namespace SquatToBegin.GameLogic {
 				p = 420;
 			}
 #else
-			p = headCamera.transform.localPosition.y;
+			p = headTransform.localPosition.y;
 
 			if(p == 0)
 				return;
